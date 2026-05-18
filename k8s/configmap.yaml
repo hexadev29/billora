@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: billora-config
+  namespace: billora
+data:
+  CORS_ORIGIN: "http://localhost:5173"
+  EMAIL_HOST: "smtp.gmail.com"
+  EMAIL_PORT: "587"
+  EMAIL_NO_REPLY: "Billora Login <no-reply@hexadev.site>"
+  NOTIFICATION_PORT: "8090"
+  NOTIFICATION_SERVICE_URL: "http://notification-service:8090"

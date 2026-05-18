@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billora-notifications
+  namespace: billora
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: billora-notifications
+  template:
+    metadata:
+      labels:
+        app: billora-notifications
+    spec:
+      containers:
+        - name: notifications
+          image: ghcr.io/REPLACE_ME/billora-notifications:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8090
+          envFrom:
+            - configMapRef:
+                name: billora-config
+            - secretRef:
+                name: billora-secrets

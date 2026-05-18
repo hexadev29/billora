@@ -1,0 +1,48 @@
+version: "3.9"
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    environment:
+      - CHOKIDAR_USEPOLLING=1
+    volumes:
+      - ./:/app
+      - /app/node_modules
+    depends_on:
+      - server
+
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./server/.env
+    environment:
+      - NOTIFICATION_SERVICE_URL=http://notification-service:8090
+      - CHOKIDAR_USEPOLLING=1
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    depends_on:
+      - notification-service
+
+  notification-service:
+    build:
+      context: ./notifications-service
+      dockerfile: Dockerfile
+    ports:
+      - "8090:8090"
+    env_file:
+      - ./server/.env
+    environment:
+      - NOTIFICATION_PORT=8090
+      - CHOKIDAR_USEPOLLING=1
+    volumes:
+      - ./notifications-service:/app
+      - /app/node_modules

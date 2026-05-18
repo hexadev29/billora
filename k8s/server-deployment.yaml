@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billora-server
+  namespace: billora
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: billora-server
+  template:
+    metadata:
+      labels:
+        app: billora-server
+    spec:
+      containers:
+        - name: server
+          image: ghcr.io/REPLACE_ME/billora-server:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: billora-config
+            - secretRef:
+                name: billora-secrets

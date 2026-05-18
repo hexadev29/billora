@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id       String @id @default(uuid())
+  email    String @unique
+  password String
+
+  name  String?
+  phone String?
+
+  dob String?
+
+  documentType String?
+  documentId   String?
+
+  role   String?
+  status String? @default("Active")
+
+  perms Int? // bitmask permissions
+
+  active        Boolean @default(true)
+  emailVerified Boolean @default(false)
+
+  lastLoginAt DateTime?
+
+  stores StoreUser[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model OtpToken {
+  id    String  @id @default(uuid())
+  email String
+  otp   String
+  used  Boolean @default(false)
+
+  expiryTime DateTime
+  createdAt  DateTime @default(now())
+}
+
+model AppSettings {
+  id                  String   @id @default("default")
+  companyName         String   @default("")
+  phoneNumber         String   @default("")
+  address             String   @default("")
+  logoFileName        String?
+  currency            String   @default("")
+  productCodePrefix   String   @default("C/")
+  invoiceFormat       String   @default("INV-{YYYY}-{###}")
+  purchaseOrderFormat String   @default("PO-{YYYY}-{###}")
+  vatNumber           String   @default("")
+  autoBackupEnabled   Boolean  @default(true)
+  backupFrequency     String   @default("daily")
+  retentionPeriod     String   @default("30_days")
+  lastBackupAt        DateTime?
+  lastBackupSizeMb    Float?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model StoreProfile {
+  id String @id @default(uuid())
+
+  name     String
+  code     String @unique
+  type     String
+  status   String
+  currency String
+
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  country      String
+  poBox        String?
+  mapsLink     String?
+
+  storePhone String
+  storeEmail String?
+
+  managerName  String?
+  managerPhone String?
+
+  openingTime String
+  closingTime String
+  workingDays String
+
+  vatRegistered Boolean @default(false)
+  vatNumber     String?
+
+  notes String?
+
+  users          StoreUser[]
+  invoices       Invoice[]
+  purchaseOrders PurchaseOrder[]
+
+  createdBy String
+  updatedBy String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StoreUser {
+  id String @id @default(uuid())
+
+  userId  String
+  storeId String
+  role    String?
+
+  user  User         @relation(fields: [userId], references: [id])
+  store StoreProfile @relation(fields: [storeId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, storeId])
+}
+
+model Product {
+  id           String   @id @default(uuid())
+  productCode  String   @unique
+  name         String
+  category     String
+  costPrice    Float
+  openingStock Int      @default(0)
+  reorderLevel Int      @default(0)
+  unit         String   @default("pcs")
+  status       String   @default("ACTIVE")
+  stockLedgerEntries StockLedgerEntry[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Invoice {
+  id        String @id @default(uuid())
+  invoiceNo String @unique
+  status    String @default("draft")
+
+  storeId String?
+  store   StoreProfile? @relation(fields: [storeId], references: [id])
+
+  currency     String  @default("AED")
+  issueDate    String
+  dueDate      String?
+  paymentTerms String?
+
+  customerName   String
+  customerEmail  String?
+  customerPhone  String?
+  customerTRN    String?
+  billingAddress String?
+
+  notes         String?
+  internalNotes String?
+
+  shippingFee         Float @default(0)
+  invoiceDiscountRate Float @default(0)
+
+  subtotal          Float @default(0)
+  lineDiscountTotal Float @default(0)
+  invoiceDiscount   Float @default(0)
+  taxTotal          Float @default(0)
+  total             Float @default(0)
+
+  lines InvoiceLine[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InvoiceLine {
+  id String @id @default(uuid())
+
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  sku          String?
+  description  String
+  quantity     Float
+  unitPrice    Float
+  discountRate Float   @default(0)
+  taxRate      Float   @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PurchaseOrder {
+  id       String @id @default(uuid())
+  poNumber String @unique
+  status   String @default("draft")
+
+  supplier String
+
+  storeId String?
+  store   StoreProfile? @relation(fields: [storeId], references: [id])
+
+  createdDate  String
+  expectedDate String?
+  paymentTerms String?
+  note         String?
+
+  shippingFee Float @default(0)
+  vatRate     Float @default(0)
+  subtotal    Float @default(0)
+  vatTotal    Float @default(0)
+  total       Float @default(0)
+
+  lines PurchaseOrderLine[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PurchaseOrderLine {
+  id String @id @default(uuid())
+
+  purchaseOrderId String
+  purchaseOrder   PurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+
+  productCode String
+  productName String
+  quantity    Float
+  unitCost    Float
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model StockLedgerEntry {
+  id           String   @id @default(uuid())
+  date         String
+  productCode  String
+  productName  String
+  movementType String
+  quantity     Int
+  reference    String
+  store        String
+  note         String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  product Product @relation(fields: [productCode], references: [productCode])
+
+  @@index([productCode])
+  @@index([date])
+  @@index([movementType])
+  @@index([store])
+}
